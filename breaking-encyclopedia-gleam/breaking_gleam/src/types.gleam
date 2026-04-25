@@ -151,6 +151,9 @@ pub type Model {
     events: List(Event),
     connections: List(Connection),
     channels: List(Channel),
+    is_loading: Bool,
+    api_error: Option(String),
+    use_static_data: Bool,
   )
 }
 
@@ -169,5 +172,11 @@ pub type Msg {
   UserChangedTimelineStart(Int)
   UserChangedTimelineEnd(Int)
   UserPassedMove(String, String)
+  ApiDancersLoaded(List(Dancer))
+  ApiMovesLoaded(List(Move))
+  ApiEventsLoaded(List(Event))
+  ApiConnectionsLoaded(List(Connection))
+  ApiLoadFailed(String)
+  UseStaticData
   NoOp
 }

@@ -1,6 +1,7 @@
 // ============================================================================
 // Breaking Encyclopedia — Gleam/Lustre Frontend
 // The Elm Architecture: Model, Update, View, Subscriptions
+// Bridges to Rails API via HTTP fetch FFI
 // ============================================================================
 
 import gleam/dict
@@ -11,7 +12,7 @@ import gleam/string
 
 import lustre
 import lustre/attribute.{class, id, type_, placeholder, value}
-import lustre/effect.{type Effect, none}
+import lustre/effect.{type Effect, batch, none}
 import lustre/element.{type Element, text}
 import lustre/element/html as html
 import lustre/event.{on_click, on_input}
@@ -26,12 +27,15 @@ import types.{
   UserClickedCategory, UserClickedDancer, UserClickedGridFilter,
   UserClickedNationality, UserClickedTheme, UserClickedView, UserClosedModal,
   UserPassedMove, UserSelectedPassMove, UserSelectedPassTarget,
-  UserTypedSearch,
+  UserTypedSearch, ApiDancersLoaded, ApiMovesLoaded, ApiEventsLoaded,
+  ApiConnectionsLoaded, ApiLoadFailed, UseStaticData,
 }
 import data
+import decode
+import api
 
 // ============================================================================
-// Init
+// Init — Load from Rails API, fallback to static seed data
 // ============================================================================
 
 pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
@@ -47,13 +51,44 @@ pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
     selected_pass_target: "",
     timeline_start: 1970,
     timeline_end: 2025,
-    dancers: data.dancers(),
-    moves: data.moves(),
-    events: data.events(),
-    connections: data.connections(),
+    dancers: [],
+    moves: [],
+    events: [],
+    connections: [],
     channels: data.channels(),
+    is_loading: True,
+    api_error: None,
+    use_static_data: False,
   )
-  #(model, none())
+
+  let effects = batch([
+    api.fetch_json("/api/dancers", fn(json) {
+      case decode.decode_dancers(json) {
+        Ok(dancers) -> ApiDancersLoaded(dancers)
+        Error(e) -> ApiLoadFailed(e)
+      }
+    }, ApiLoadFailed),
+    api.fetch_json("/api/moves", fn(json) {
+      case decode.decode_moves(json) {
+        Ok(moves) -> ApiMovesLoaded(moves)
+        Error(e) -> ApiLoadFailed(e)
+      }
+    }, ApiLoadFailed),
+    api.fetch_json("/api/events", fn(json) {
+      case decode.decode_events(json) {
+        Ok(events) -> ApiEventsLoaded(events)
+        Error(e) -> ApiLoadFailed(e)
+      }
+    }, ApiLoadFailed),
+    api.fetch_json("/api/connections", fn(json) {
+      case decode.decode_connections(json) {
+        Ok(connections) -> ApiConnectionsLoaded(connections)
+        Error(e) -> ApiLoadFailed(e)
+      }
+    }, ApiLoadFailed),
+  ])
+
+  #(model, effects)
 }
 
 // ============================================================================
@@ -170,7 +205,64 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
       }
     }
 
+    ApiDancersLoaded(dancers) -> {
+      #(Model(..model, dancers: dancers, is_loading: is_still_loading(model, "dancers")), none())
+    }
+
+    ApiMovesLoaded(moves) -> {
+      #(Model(..model, moves: moves, is_loading: is_still_loading(model, "moves")), none())
+    }
+
+    ApiEventsLoaded(events) -> {
+      #(Model(..model, events: events, is_loading: is_still_loading(model, "events")), none())
+    }
+
+    ApiConnectionsLoaded(connections) -> {
+      #(Model(..model, connections: connections, is_loading: is_still_loading(model, "connections")), none())
+    }
+
+    ApiLoadFailed(error) -> {
+      case model.use_static_data {
+        True -> #(model, none())
+        False -> {
+          // Fall back to static seed data on first failure
+          #(Model(
+            ..model,
+            dancers: data.dancers(),
+            moves: data.moves(),
+            events: data.events(),
+            connections: data.connections(),
+            is_loading: False,
+            api_error: Some(error),
+            use_static_data: True,
+          ), none())
+        }
+      }
+    }
+
+    UseStaticData -> {
+      #(Model(
+        ..model,
+        dancers: data.dancers(),
+        moves: data.moves(),
+        events: data.events(),
+        connections: data.connections(),
+        is_loading: False,
+        use_static_data: True,
+      ), none())
+    }
+
     NoOp -> #(model, none())
+  }
+}
+
+fn is_still_loading(model: Model, loaded: String) -> Bool {
+  case loaded {
+    "dancers" -> list.is_empty(model.moves) && list.is_empty(model.events) && list.is_empty(model.connections)
+    "moves" -> list.is_empty(model.dancers) && list.is_empty(model.events) && list.is_empty(model.connections)
+    "events" -> list.is_empty(model.dancers) && list.is_empty(model.moves) && list.is_empty(model.connections)
+    "connections" -> list.is_empty(model.dancers) && list.is_empty(model.moves) && list.is_empty(model.events)
+    _ -> False
   }
 }
 
@@ -194,7 +286,7 @@ pub fn view(model: Model) -> Element(Msg) {
         html.div([class("content-max-width")], [render_content(model)]),
       ]),
     ]),
-    render_status_bar(),
+    render_status_bar(model),
     case model.selected_dancer {
       Some(dancer) -> render_dancer_modal(model, dancer)
       None -> element.none()
@@ -278,6 +370,15 @@ fn render_sidebar(model: Model) -> Element(Msg) {
       render_stat_chip("Events", list.length(model.events)),
       render_stat_chip("Connections", list.length(model.connections)),
     ]),
+    case model.api_error {
+      Some(_) -> render_sidebar_section("API", [
+        html.div([class("api-fallback-notice")], [
+          html.p([], [text("Rails API unavailable.")]),
+          html.button([class("btn btn-secondary btn-sm"), on_click(UseStaticData)], [text("Use static data")]),
+        ]),
+      ])
+      None -> element.none()
+    },
   ])
 }
 
@@ -335,11 +436,22 @@ fn move_category_to_string(cat: types.MoveCategory) -> String {
 // ============================================================================
 
 fn render_content(model: Model) -> Element(Msg) {
-  case model.view {
-    GridView -> render_grid_view(model)
-    TimelineView -> render_timeline_view(model)
-    ChannelView -> render_channel_view(model)
+  case model.is_loading {
+    True -> render_loading_state()
+    False -> case model.view {
+      GridView -> render_grid_view(model)
+      TimelineView -> render_timeline_view(model)
+      ChannelView -> render_channel_view(model)
+    }
   }
+}
+
+fn render_loading_state() -> Element(Msg) {
+  html.div([class("loading-state")], [
+    html.div([class("loading-spinner")], []),
+    html.p([], [text("Loading from Rails API...")]),
+    html.p([class("text-muted")], [text("Ensure Rails is running on port 3001")]),
+  ])
 }
 
 // ============================================================================
@@ -502,7 +614,7 @@ fn event_type_to_string(et: types.EventType) -> String {
 
 fn render_empty_state(message: String) -> Element(Msg) {
   html.div([class("empty-state")], [
-    html.div([class("empty-state-icon")], [text("🔍")]),
+    html.div([class("empty-state-icon")], [text("—")]),
     html.p([], [text(message)]),
   ])
 }
@@ -773,10 +885,18 @@ fn render_pass_move_game(model: Model, dancer: Dancer) -> Element(Msg) {
 // Status Bar
 // ============================================================================
 
-fn render_status_bar() -> Element(Msg) {
+fn render_status_bar(model: Model) -> Element(Msg) {
+  let #(dot_class, label) = case model.is_loading {
+    True -> #("status-dot status-loading", "Loading from Rails API...")
+    False -> case model.use_static_data {
+      True -> #("status-dot status-static", "Static fallback")
+      False -> #("status-dot status-online", "Rails API connected")
+    }
+  }
+
   html.div([class("status-bar")], [
-    html.div([class("status-dot status-online")], []),
-    html.span([], [text("Static demo")]),
+    html.div([class(dot_class)], []),
+    html.span([], [text(label)]),
   ])
 }
 

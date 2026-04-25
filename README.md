@@ -4,105 +4,74 @@ A semantic, visual encyclopedia of breaking culture with real-time move-passing 
 
 ## Architecture
 
-This project now has **three integrated backends** and **two frontend options**, giving you flexibility to choose your stack:
-
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                            FRONTEND OPTIONS                                  │
-├─────────────────────────────────────────────────────────────────────────────┤
-│  Option A: Gleam/Lustre (ELM Architecture)                                  │
-│  ├─ breaking-encyclopedia-gleam/                                             │
-│  ├─ Pure functional reactive UI                                             │
-│  ├─ Compiles to JavaScript                                                  │
-│  └─ are.na-inspired block-grid layout system                                │
-│                                                                              │
-│  Option B: TypeScript/Vite + SpacetimeDB Client                            │
-│  ├─ breaking-encyclopedia/client/                                           │
-│  ├─ Real-time WebSocket sync to SpacetimeDB                                 │
-│  └─ Reactive DOM updates                                                    │
-└─────────────────────────────────────────────────────────────────────────────┘
-                                      │
-                                      │ HTTP / WebSocket
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                           BACKEND OPTIONS                                    │
-├─────────────────────────────────────────────────────────────────────────────┤
-│  1. Ruby on Rails API (Primary)                                             │
-│     ├─ breaking-encyclopedia-rails/                                         │
-│     ├─ SQLite/PostgreSQL database                                           │
-│     ├─ RESTful JSON API                                                     │
-│     ├─ Full CRUD + search + timeline filtering                             │
-│     └─ CORS-enabled for frontend integration                               │
-│                                                                              │
-│  2. SpacetimeDB (Real-time)                                                 │
-│     ├─ breaking-encyclopedia/spacetimedb/                                   │
-│     ├─ TypeScript module with reducers                                      │
-│     ├─ Real-time subscription sync                                          │
-│     └─ Graph edge storage for move transmission                             │
-│                                                                              │
-│  3. Gleam/Lustre (Client-side, static)                                      │
-│     ├─ breaking-encyclopedia-gleam/                                         │
-│     ├─ Self-contained with seed data                                        │
-│     └─ No backend required for demo                                         │
-└─────────────────────────────────────────────────────────────────────────────┘
+Gleam/Lustre Frontend  ←──HTTP──→  Ruby on Rails API  ←──SQLite──→  Data
+     │                                    │
+     │                                    ├── CORS-enabled REST JSON
+     │                                    ├── Full CRUD + search
+     │                                    └── Timeline filtering
+     │
+     ├── IBM Carbon Design System (no shadows, clean lines)
+     ├── IBM Plex Sans + Mono typography
+     └── Chrome DevTools MCP integration
 ```
 
 ## Tech Stack
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| **Frontend (Option A)** | Gleam + Lustre v5 | ELM Architecture, type-safe UI |
-| **Frontend (Option B)** | TypeScript + Vite | Real-time SpacetimeDB client |
-| **Backend API** | Ruby on Rails 8.1 | RESTful API, SQLite DB |
-| **Real-time DB** | SpacetimeDB 2.1 | WebSocket subscriptions, reducers |
-| **Design System** | CSS Custom Properties | Fluid typography, responsive grids |
+| **Frontend** | Gleam + Lustre v5 | Type-safe ELM Architecture, compiles to JS |
+| **Backend API** | Ruby on Rails 8.1 | RESTful JSON API, SQLite DB |
+| **Real-time DB** | SpacetimeDB 2.1 | WebSocket subscriptions, reducers (optional) |
+| **Design System** | IBM Carbon Design System | Flat hierarchy, high-contrast utility |
+| **DevTools** | Chrome DevTools MCP | DOM inspection, console, network, performance |
 
 ## Quick Start
 
-### Option 1: Rails API + Gleam Frontend (Recommended)
+### Prerequisites
+- Ruby 3.3+ with Rails 8.1
+- Gleam 1.0+ (`brew install gleam`)
+- Bun or Node.js for Vite
 
-Terminal 1 — Rails API:
+### 1. Set up Rails API
+
 ```bash
 cd breaking-encyclopedia-rails
 export PATH="/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH"
+bundle install
+rails db:create db:migrate db:seed
 rails server -p 3001
 ```
 
-Terminal 2 — Gleam Frontend:
+### 2. Build & serve Gleam frontend (with Vite proxy)
+
+In a new terminal from the **project root**:
+
 ```bash
-cd breaking-encyclopedia-gleam/breaking_gleam
-gleam build --target javascript
-python3 -m http.server 8080
+# One-shot: builds Gleam, starts Rails + Vite with concurrent logging
+bun run dev
 ```
 
-Open **http://localhost:8080**
+Or manually:
 
-The Gleam frontend will fetch data from Rails API at `http://localhost:3001/api/*`.
-
-### Option 2: SpacetimeDB + TypeScript Client
-
-Terminal 1 — SpacetimeDB Server:
 ```bash
-export PATH="$HOME/.local/bin:$PATH"
-spacetime start
-```
+# Terminal A: Rails (if not already running)
+cd breaking-encyclopedia-rails
+export PATH="/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH"
+rails server -p 3001
 
-Terminal 2 — Publish Module:
-```bash
-cd breaking-encyclopedia/spacetimedb
-npm run build
-spacetime publish breaking-encyclopedia-v8toy --server local
-```
-
-Terminal 3 — Web Client:
-```bash
-cd breaking-encyclopedia/client
-npm run dev
+# Terminal B: Gleam build + Vite (from project root)
+bun run build:gleam
+bun run dev:vite
 ```
 
 Open **http://localhost:5173**
 
-### Option 3: Pure Gleam (No Backend)
+Vite proxies `/api/*` to Rails on `localhost:3001`, so the Gleam frontend fetches data seamlessly.
+
+### 3. Standalone Gleam (no backend)
+
+If Rails is not running, the Gleam frontend automatically falls back to static seed data after a brief loading attempt.
 
 ```bash
 cd breaking-encyclopedia-gleam/breaking_gleam
@@ -112,7 +81,35 @@ python3 -m http.server 8080
 
 Open **http://localhost:8080**
 
-This runs entirely client-side with seed data compiled into the app.
+## Design System — IBM Carbon
+
+This project uses a custom Carbon-inspired theme:
+- **No shadows** — flat hierarchy with 1px borders
+- **IBM Plex Sans** for UI text, **IBM Plex Mono** for labels and data
+- **Gray 100 / Gray 10** dual-theme palette
+- **Blue 60 (#0f62fe)** as primary accent
+- **0px border-radius** for utilitarian clarity
+- High contrast, accessible color combinations
+
+## Chrome DevTools MCP
+
+The project includes `.mcp.json` for Chrome DevTools MCP integration. This allows the agent to:
+- Inspect the live DOM
+- Capture screenshots for visual regression
+- Monitor network requests to the Rails API
+- Read console logs for errors
+- Profile performance (Core Web Vitals)
+
+```json
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["@anthropic/chrome-devtools-mcp@latest"]
+    }
+  }
+}
+```
 
 ## Data Model
 
@@ -145,15 +142,6 @@ This runs entirely client-side with seed data compiled into the app.
 | `/api/connections` | POST | Create connection |
 | `/api/search?q=` | GET | Search across all entities |
 
-## Design System
-
-The CSS uses:
-- **Fluid typography** via `clamp()` (scales from 320px to 1920px viewport)
-- **Fluid spacing** scale
-- **CSS Grid** with responsive breakpoints
-- **are.na-inspired** block cards with hover transforms
-- **Dark mode** aesthetic with accent colors
-
 ## The "Move Passing" Game Theory
 
 The core concept is modeled in the `connections` table:
@@ -162,21 +150,23 @@ The core concept is modeled in the `connections` table:
 - `connection_type`: `learned_from`, `inspired_by`, `battled`, `teaches`, `invented`
 - `strength`: 1–10
 
-When you use the **"Simulate Cultural Transmission"** button in a dancer's modal, it creates a graph edge that persists and syncs across clients.
+When you use the **"Simulate Cultural Transmission"** button in a dancer's modal, it creates a graph edge that persists in the Rails database.
 
 ## Integration Notes
 
-### Connecting Gleam to Rails
-The Gleam frontend currently uses static seed data. To connect it to the Rails API:
-1. Add HTTP client capability via JavaScript FFI or fetch API bridge
-2. Replace `data.dancers()` etc. with HTTP GET requests to `localhost:3001/api/*`
-3. Add JSON decoding for the responses
+### Gleam → Rails Bridge
+The Gleam frontend uses JavaScript FFI (`fetch_ffi.mjs`) to call the browser's `fetch` API. On init, it fires 4 parallel requests to:
+- `/api/dancers`
+- `/api/moves`
+- `/api/events`
+- `/api/connections`
 
-### Connecting Gleam to SpacetimeDB
-SpacetimeDB doesn't have a Gleam SDK. Options:
+Responses are decoded using `gleam/dynamic/decode` into typed Gleam records. If any request fails, the app gracefully falls back to compiled-in seed data.
+
+### Gleam → SpacetimeDB
+SpacetimeDB doesn't have a Gleam SDK. To integrate:
 1. **JavaScript FFI**: Bridge from Gleam → JS → SpacetimeDB TypeScript client
 2. **HTTP API**: Use SpacetimeDB's HTTP endpoints (if available in your version)
-3. **Elixir bridge**: Gleam compiles to Erlang/BEAM, could theoretically use Erlang SpacetimeDB bindings (not currently available)
 
 ## Next Steps
 
@@ -186,3 +176,4 @@ SpacetimeDB doesn't have a Gleam SDK. Options:
 - [ ] Hypertime / time-travel timeline animation
 - [ ] Semantic NLP search (embeddings)
 - [ ] Channel collections UI (are.na-style drag-and-drop)
+- [ ] Chrome DevTools MCP automated visual regression tests

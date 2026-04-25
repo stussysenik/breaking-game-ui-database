@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "bun run build:gleam && concurrently --kill-others --names 'RAILS,VITE' --prefix-colors 'cyan,green' \"bun run dev:rails\" \"bun run dev:vite\"",
+    "dev": "bun run build:gleam && concurrently --kill-others --names 'RAILS,VITE' --prefix-colors 'blue,green' \"bun run dev:rails\" \"bun run dev:vite\"",
     "dev:rails": "cd breaking-encyclopedia-rails && export PATH=\"/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH\" && rails server -p 3001",
     "dev:vite": "vite --config vite.config.js --port 5173 --open",
     "build": "bun run build:gleam && vite build",

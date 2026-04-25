@@ -8,13 +8,15 @@ import * as $lustre from "../lustre/lustre.mjs";
 import * as $attribute from "../lustre/lustre/attribute.mjs";
 import { class$, id, type_, placeholder, value } from "../lustre/lustre/attribute.mjs";
 import * as $effect from "../lustre/lustre/effect.mjs";
-import { none } from "../lustre/lustre/effect.mjs";
+import { batch, none } from "../lustre/lustre/effect.mjs";
 import * as $element from "../lustre/lustre/element.mjs";
 import { text } from "../lustre/lustre/element.mjs";
 import * as $html from "../lustre/lustre/element/html.mjs";
 import * as $event from "../lustre/lustre/event.mjs";
 import { on_click, on_input } from "../lustre/lustre/event.mjs";
+import * as $api from "./api.mjs";
 import * as $data from "./data.mjs";
+import * as $decode from "./decode.mjs";
 import { Ok, toList, prepend as listPrepend, makeError, isEqual } from "./gleam.mjs";
 import * as $types from "./types.mjs";
 import {
@@ -58,6 +60,12 @@ import {
   UserSelectedPassMove,
   UserSelectedPassTarget,
   UserTypedSearch,
+  ApiDancersLoaded,
+  ApiMovesLoaded,
+  ApiEventsLoaded,
+  ApiConnectionsLoaded,
+  ApiLoadFailed,
+  UseStaticData,
 } from "./types.mjs";
 
 const FILEPATH = "src/app.gleam";
@@ -75,13 +83,98 @@ export function init(_) {
     "",
     1970,
     2025,
-    $data.dancers(),
-    $data.moves(),
-    $data.events(),
-    $data.connections(),
+    toList([]),
+    toList([]),
+    toList([]),
+    toList([]),
     $data.channels(),
+    true,
+    new None(),
+    false,
   );
-  return [model, none()];
+  let effects = batch(
+    toList([
+      $api.fetch_json(
+        "/api/dancers",
+        (json) => {
+          let $ = $decode.decode_dancers(json);
+          if ($ instanceof Ok) {
+            let dancers = $[0];
+            return new ApiDancersLoaded(dancers);
+          } else {
+            let e = $[0];
+            return new ApiLoadFailed(e);
+          }
+        },
+        (var0) => { return new ApiLoadFailed(var0); },
+      ),
+      $api.fetch_json(
+        "/api/moves",
+        (json) => {
+          let $ = $decode.decode_moves(json);
+          if ($ instanceof Ok) {
+            let moves = $[0];
+            return new ApiMovesLoaded(moves);
+          } else {
+            let e = $[0];
+            return new ApiLoadFailed(e);
+          }
+        },
+        (var0) => { return new ApiLoadFailed(var0); },
+      ),
+      $api.fetch_json(
+        "/api/events",
+        (json) => {
+          let $ = $decode.decode_events(json);
+          if ($ instanceof Ok) {
+            let events = $[0];
+            return new ApiEventsLoaded(events);
+          } else {
+            let e = $[0];
+            return new ApiLoadFailed(e);
+          }
+        },
+        (var0) => { return new ApiLoadFailed(var0); },
+      ),
+      $api.fetch_json(
+        "/api/connections",
+        (json) => {
+          let $ = $decode.decode_connections(json);
+          if ($ instanceof Ok) {
+            let connections = $[0];
+            return new ApiConnectionsLoaded(connections);
+          } else {
+            let e = $[0];
+            return new ApiLoadFailed(e);
+          }
+        },
+        (var0) => { return new ApiLoadFailed(var0); },
+      ),
+    ]),
+  );
+  return [model, effects];
+}
+
+function is_still_loading(model, loaded) {
+  if (loaded === "dancers") {
+    return ($list.is_empty(model.moves) && $list.is_empty(model.events)) && $list.is_empty(
+      model.connections,
+    );
+  } else if (loaded === "moves") {
+    return ($list.is_empty(model.dancers) && $list.is_empty(model.events)) && $list.is_empty(
+      model.connections,
+    );
+  } else if (loaded === "events") {
+    return ($list.is_empty(model.dancers) && $list.is_empty(model.moves)) && $list.is_empty(
+      model.connections,
+    );
+  } else if (loaded === "connections") {
+    return ($list.is_empty(model.dancers) && $list.is_empty(model.moves)) && $list.is_empty(
+      model.events,
+    );
+  } else {
+    return false;
+  }
 }
 
 function get_selected_dancer_handle(model) {
@@ -115,6 +208,9 @@ export function update(model, msg) {
         model.events,
         model.connections,
         model.channels,
+        model.is_loading,
+        model.api_error,
+        model.use_static_data,
       ),
       none(),
     ];
@@ -137,6 +233,9 @@ export function update(model, msg) {
       model.events,
       model.connections,
       model.channels,
+      model.is_loading,
+      model.api_error,
+      model.use_static_data,
     );
     return [new_model, none()];
   } else if (msg instanceof UserClickedGridFilter) {
@@ -158,6 +257,9 @@ export function update(model, msg) {
       model.events,
       model.connections,
       model.channels,
+      model.is_loading,
+      model.api_error,
+      model.use_static_data,
     );
     return [new_model, none()];
   } else if (msg instanceof UserTypedSearch) {
@@ -179,6 +281,9 @@ export function update(model, msg) {
       model.events,
       model.connections,
       model.channels,
+      model.is_loading,
+      model.api_error,
+      model.use_static_data,
     );
     return [new_model, none()];
   } else if (msg instanceof UserClickedNationality) {
@@ -209,6 +314,9 @@ export function update(model, msg) {
         model.events,
         model.connections,
         model.channels,
+        model.is_loading,
+        model.api_error,
+        model.use_static_data,
       ),
       none(),
     ];
@@ -240,6 +348,9 @@ export function update(model, msg) {
         model.events,
         model.connections,
         model.channels,
+        model.is_loading,
+        model.api_error,
+        model.use_static_data,
       ),
       none(),
     ];
@@ -263,6 +374,9 @@ export function update(model, msg) {
         model.events,
         model.connections,
         model.channels,
+        model.is_loading,
+        model.api_error,
+        model.use_static_data,
       ),
       none(),
     ];
@@ -285,6 +399,9 @@ export function update(model, msg) {
         model.events,
         model.connections,
         model.channels,
+        model.is_loading,
+        model.api_error,
+        model.use_static_data,
       ),
       none(),
     ];
@@ -308,6 +425,9 @@ export function update(model, msg) {
         model.events,
         model.connections,
         model.channels,
+        model.is_loading,
+        model.api_error,
+        model.use_static_data,
       ),
       none(),
     ];
@@ -331,6 +451,9 @@ export function update(model, msg) {
         model.events,
         model.connections,
         model.channels,
+        model.is_loading,
+        model.api_error,
+        model.use_static_data,
       ),
       none(),
     ];
@@ -354,6 +477,9 @@ export function update(model, msg) {
         model.events,
         model.connections,
         model.channels,
+        model.is_loading,
+        model.api_error,
+        model.use_static_data,
       ),
       none(),
     ];
@@ -377,6 +503,9 @@ export function update(model, msg) {
         model.events,
         model.connections,
         model.channels,
+        model.is_loading,
+        model.api_error,
+        model.use_static_data,
       ),
       none(),
     ];
@@ -415,10 +544,173 @@ export function update(model, msg) {
           model.events,
           new_connections,
           model.channels,
+          model.is_loading,
+          model.api_error,
+          model.use_static_data,
         ),
         none(),
       ];
     }
+  } else if (msg instanceof ApiDancersLoaded) {
+    let dancers = msg[0];
+    return [
+      new Model(
+        model.theme,
+        model.view,
+        model.grid_filter,
+        model.search_query,
+        model.active_nationality,
+        model.active_category,
+        model.selected_dancer,
+        model.selected_pass_move,
+        model.selected_pass_target,
+        model.timeline_start,
+        model.timeline_end,
+        dancers,
+        model.moves,
+        model.events,
+        model.connections,
+        model.channels,
+        is_still_loading(model, "dancers"),
+        model.api_error,
+        model.use_static_data,
+      ),
+      none(),
+    ];
+  } else if (msg instanceof ApiMovesLoaded) {
+    let moves = msg[0];
+    return [
+      new Model(
+        model.theme,
+        model.view,
+        model.grid_filter,
+        model.search_query,
+        model.active_nationality,
+        model.active_category,
+        model.selected_dancer,
+        model.selected_pass_move,
+        model.selected_pass_target,
+        model.timeline_start,
+        model.timeline_end,
+        model.dancers,
+        moves,
+        model.events,
+        model.connections,
+        model.channels,
+        is_still_loading(model, "moves"),
+        model.api_error,
+        model.use_static_data,
+      ),
+      none(),
+    ];
+  } else if (msg instanceof ApiEventsLoaded) {
+    let events = msg[0];
+    return [
+      new Model(
+        model.theme,
+        model.view,
+        model.grid_filter,
+        model.search_query,
+        model.active_nationality,
+        model.active_category,
+        model.selected_dancer,
+        model.selected_pass_move,
+        model.selected_pass_target,
+        model.timeline_start,
+        model.timeline_end,
+        model.dancers,
+        model.moves,
+        events,
+        model.connections,
+        model.channels,
+        is_still_loading(model, "events"),
+        model.api_error,
+        model.use_static_data,
+      ),
+      none(),
+    ];
+  } else if (msg instanceof ApiConnectionsLoaded) {
+    let connections = msg[0];
+    return [
+      new Model(
+        model.theme,
+        model.view,
+        model.grid_filter,
+        model.search_query,
+        model.active_nationality,
+        model.active_category,
+        model.selected_dancer,
+        model.selected_pass_move,
+        model.selected_pass_target,
+        model.timeline_start,
+        model.timeline_end,
+        model.dancers,
+        model.moves,
+        model.events,
+        connections,
+        model.channels,
+        is_still_loading(model, "connections"),
+        model.api_error,
+        model.use_static_data,
+      ),
+      none(),
+    ];
+  } else if (msg instanceof ApiLoadFailed) {
+    let error = msg[0];
+    let $ = model.use_static_data;
+    if ($) {
+      return [model, none()];
+    } else {
+      return [
+        new Model(
+          model.theme,
+          model.view,
+          model.grid_filter,
+          model.search_query,
+          model.active_nationality,
+          model.active_category,
+          model.selected_dancer,
+          model.selected_pass_move,
+          model.selected_pass_target,
+          model.timeline_start,
+          model.timeline_end,
+          $data.dancers(),
+          $data.moves(),
+          $data.events(),
+          $data.connections(),
+          model.channels,
+          false,
+          new Some(error),
+          true,
+        ),
+        none(),
+      ];
+    }
+  } else if (msg instanceof UseStaticData) {
+    return [
+      new Model(
+        model.theme,
+        model.view,
+        model.grid_filter,
+        model.search_query,
+        model.active_nationality,
+        model.active_category,
+        model.selected_dancer,
+        model.selected_pass_move,
+        model.selected_pass_target,
+        model.timeline_start,
+        model.timeline_end,
+        $data.dancers(),
+        $data.moves(),
+        $data.events(),
+        $data.connections(),
+        model.channels,
+        false,
+        model.api_error,
+        true,
+      ),
+      none(),
+    ];
   } else {
     return [model, none()];
   }
@@ -736,12 +1028,29 @@ function render_dancer_modal(model, dancer) {
   );
 }
 
-function render_status_bar() {
+function render_status_bar(model) {
+  let _block;
+  let $1 = model.is_loading;
+  if ($1) {
+    _block = ["status-dot status-loading", "Loading from Rails API..."];
+  } else {
+    let $2 = model.use_static_data;
+    if ($2) {
+      _block = ["status-dot status-static", "Static fallback"];
+    } else {
+      _block = ["status-dot status-online", "Rails API connected"];
+    }
+  }
+  let $ = _block;
+  let dot_class;
+  let label;
+  dot_class = $[0];
+  label = $[1];
   return $html.div(
     toList([class$("status-bar")]),
     toList([
-      $html.div(toList([class$("status-dot status-online")]), toList([])),
-      $html.span(toList([]), toList([text("Static demo")])),
+      $html.div(toList([class$(dot_class)]), toList([])),
+      $html.span(toList([]), toList([text(label)])),
     ]),
   );
 }
@@ -1063,7 +1372,7 @@ function render_empty_state(message) {
   return $html.div(
     toList([class$("empty-state")]),
     toList([
-      $html.div(toList([class$("empty-state-icon")]), toList([text("🔍")])),
+      $html.div(toList([class$("empty-state-icon")]), toList([text("—")])),
       $html.p(toList([]), toList([text(message)])),
     ]),
   );
@@ -1493,15 +1802,44 @@ function render_grid_view(model) {
   }
 }
 
+function render_loading_state() {
+  return $html.div(
+    toList([class$("loading-state")]),
+    toList([
+      $html.div(toList([class$("loading-spinner")]), toList([])),
+      $html.p(toList([]), toList([text("Loading from Rails API...")])),
+      $html.p(
+        toList([class$("text-muted")]),
+        toList([text("Ensure Rails is running on port 3001")]),
+      ),
+    ]),
+  );
+}
+
 function render_content(model) {
-  let $ = model.view;
-  if ($ instanceof GridView) {
-    return render_grid_view(model);
-  } else if ($ instanceof TimelineView) {
-    return render_timeline_view(model);
+  let $ = model.is_loading;
+  if ($) {
+    return render_loading_state();
   } else {
-    return render_channel_view(model);
+    let $1 = model.view;
+    if ($1 instanceof GridView) {
+      return render_grid_view(model);
+    } else if ($1 instanceof TimelineView) {
+      return render_timeline_view(model);
+    } else {
+      return render_channel_view(model);
+    }
   }
+}
+
+function render_sidebar_section(title, items) {
+  return $html.div(
+    toList([class$("sidebar-section")]),
+    toList([
+      $html.div(toList([class$("sidebar-title")]), toList([text(title)])),
+      $html.div(toList([class$("filter-list")]), items),
+    ]),
+  );
 }
 
 function render_stat_chip(label, count) {
@@ -1513,16 +1851,6 @@ function render_stat_chip(label, count) {
         toList([class$("filter-count")]),
         toList([text($int.to_string(count))]),
       ),
-    ]),
-  );
-}
-
-function render_sidebar_section(title, items) {
-  return $html.div(
-    toList([class$("sidebar-section")]),
-    toList([
-      $html.div(toList([class$("sidebar-title")]), toList([text(title)])),
-      $html.div(toList([class$("filter-list")]), items),
     ]),
   );
 }
@@ -1634,6 +1962,31 @@ function render_sidebar(model) {
           render_stat_chip("Connections", $list.length(model.connections)),
         ]),
       ),
+      (() => {
+        let $ = model.api_error;
+        if ($ instanceof Some) {
+          return render_sidebar_section(
+            "API",
+            toList([
+              $html.div(
+                toList([class$("api-fallback-notice")]),
+                toList([
+                  $html.p(toList([]), toList([text("Rails API unavailable.")])),
+                  $html.button(
+                    toList([
+                      class$("btn btn-secondary btn-sm"),
+                      on_click(new UseStaticData()),
+                    ]),
+                    toList([text("Use static data")]),
+                  ),
+                ]),
+              ),
+            ]),
+          );
+        } else {
+          return $element.none();
+        }
+      })(),
     ]),
   );
 }
@@ -1754,7 +2107,7 @@ export function view(model) {
           ),
         ]),
       ),
-      render_status_bar(),
+      render_status_bar(model),
       (() => {
         let $ = model.selected_dancer;
         if ($ instanceof Some) {
@@ -1776,15 +2129,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      903,
+      1023,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 32053,
-        end: 32102,
-        pattern_start: 32064,
-        pattern_end: 32069
+        start: 36063,
+        end: 36112,
+        pattern_start: 36074,
+        pattern_end: 36079
       }
     )
   }

@@ -305,7 +305,7 @@ export const GridFilter$EventsOnly = () => new EventsOnly();
 export const GridFilter$isEventsOnly = (value) => value instanceof EventsOnly;
 
 export class Model extends $CustomType {
-  constructor(theme, view, grid_filter, search_query, active_nationality, active_category, selected_dancer, selected_pass_move, selected_pass_target, timeline_start, timeline_end, dancers, moves, events, connections, channels) {
+  constructor(theme, view, grid_filter, search_query, active_nationality, active_category, selected_dancer, selected_pass_move, selected_pass_target, timeline_start, timeline_end, dancers, moves, events, connections, channels, is_loading, api_error, use_static_data) {
     super();
     this.theme = theme;
     this.view = view;
@@ -323,9 +323,12 @@ export class Model extends $CustomType {
     this.events = events;
     this.connections = connections;
     this.channels = channels;
+    this.is_loading = is_loading;
+    this.api_error = api_error;
+    this.use_static_data = use_static_data;
   }
 }
-export const Model$Model = (theme, view, grid_filter, search_query, active_nationality, active_category, selected_dancer, selected_pass_move, selected_pass_target, timeline_start, timeline_end, dancers, moves, events, connections, channels) =>
+export const Model$Model = (theme, view, grid_filter, search_query, active_nationality, active_category, selected_dancer, selected_pass_move, selected_pass_target, timeline_start, timeline_end, dancers, moves, events, connections, channels, is_loading, api_error, use_static_data) =>
   new Model(theme,
   view,
   grid_filter,
@@ -341,7 +344,10 @@ export const Model$Model = (theme, view, grid_filter, search_query, active_natio
   moves,
   events,
   connections,
-  channels);
+  channels,
+  is_loading,
+  api_error,
+  use_static_data);
 export const Model$isModel = (value) => value instanceof Model;
 export const Model$Model$theme = (value) => value.theme;
 export const Model$Model$0 = (value) => value.theme;
@@ -378,6 +384,12 @@ export const Model$Model$connections = (value) => value.connections;
 export const Model$Model$14 = (value) => value.connections;
 export const Model$Model$channels = (value) => value.channels;
 export const Model$Model$15 = (value) => value.channels;
+export const Model$Model$is_loading = (value) => value.is_loading;
+export const Model$Model$16 = (value) => value.is_loading;
+export const Model$Model$api_error = (value) => value.api_error;
+export const Model$Model$17 = (value) => value.api_error;
+export const Model$Model$use_static_data = (value) => value.use_static_data;
+export const Model$Model$18 = (value) => value.use_static_data;
 
 export class UserClickedTheme extends $CustomType {
   constructor($0) {
@@ -520,6 +532,63 @@ export const Msg$UserPassedMove = ($0, $1) => new UserPassedMove($0, $1);
 export const Msg$isUserPassedMove = (value) => value instanceof UserPassedMove;
 export const Msg$UserPassedMove$0 = (value) => value[0];
 export const Msg$UserPassedMove$1 = (value) => value[1];
+
+export class ApiDancersLoaded extends $CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+export const Msg$ApiDancersLoaded = ($0) => new ApiDancersLoaded($0);
+export const Msg$isApiDancersLoaded = (value) =>
+  value instanceof ApiDancersLoaded;
+export const Msg$ApiDancersLoaded$0 = (value) => value[0];
+
+export class ApiMovesLoaded extends $CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+export const Msg$ApiMovesLoaded = ($0) => new ApiMovesLoaded($0);
+export const Msg$isApiMovesLoaded = (value) => value instanceof ApiMovesLoaded;
+export const Msg$ApiMovesLoaded$0 = (value) => value[0];
+
+export class ApiEventsLoaded extends $CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+export const Msg$ApiEventsLoaded = ($0) => new ApiEventsLoaded($0);
+export const Msg$isApiEventsLoaded = (value) =>
+  value instanceof ApiEventsLoaded;
+export const Msg$ApiEventsLoaded$0 = (value) => value[0];
+
+export class ApiConnectionsLoaded extends $CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+export const Msg$ApiConnectionsLoaded = ($0) => new ApiConnectionsLoaded($0);
+export const Msg$isApiConnectionsLoaded = (value) =>
+  value instanceof ApiConnectionsLoaded;
+export const Msg$ApiConnectionsLoaded$0 = (value) => value[0];
+
+export class ApiLoadFailed extends $CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+export const Msg$ApiLoadFailed = ($0) => new ApiLoadFailed($0);
+export const Msg$isApiLoadFailed = (value) => value instanceof ApiLoadFailed;
+export const Msg$ApiLoadFailed$0 = (value) => value[0];
+
+export class UseStaticData extends $CustomType {}
+export const Msg$UseStaticData = () => new UseStaticData();
+export const Msg$isUseStaticData = (value) => value instanceof UseStaticData;
 
 export class NoOp extends $CustomType {}
 export const Msg$NoOp = () => new NoOp();

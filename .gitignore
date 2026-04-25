@@ -7,9 +7,30 @@ dist
 screenshot.png
 screenshot-light.png
 screenshot-fixed.png
-breaking-encyclopedia-rails
+
+# Rails
+breaking-encyclopedia-rails/.bundle
+breaking-encyclopedia-rails/.env*
+breaking-encyclopedia-rails/log/*
+breaking-encyclopedia-rails/tmp/*
+!breaking-encyclopedia-rails/log/.keep
+!breaking-encyclopedia-rails/tmp/.keep
+breaking-encyclopedia-rails/tmp/pids/*
+!breaking-encyclopedia-rails/tmp/pids/
+!breaking-encyclopedia-rails/tmp/pids/.keep
+breaking-encyclopedia-rails/config/*.key
+breaking-encyclopedia-rails/vendor/bundle
+breaking-encyclopedia-rails/storage/*
+breaking-encyclopedia-rails/db/*.sqlite3
+
+# Gleam build artefacts
 breaking-encyclopedia-gleam/breaking_gleam/_gleam_artefacts
 breaking-encyclopedia-gleam/breaking_gleam/build/packages
 breaking-encyclopedia-gleam/breaking_gleam/build/gleam-*.lock
 breaking-encyclopedia-gleam/breaking_gleam/build/dev/javascript/**/_gleam_artefacts/
 breaking-encyclopedia-gleam/breaking_gleam/build/dev/javascript/**/*.erl
+
+# SpacetimeDB
+breaking-encyclopedia/spacetimedb/node_modules
+breaking-encyclopedia/client/dist
+breaking-encyclopedia/client/node_modules
