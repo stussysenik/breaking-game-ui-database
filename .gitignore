@@ -11,3 +11,5 @@ breaking-encyclopedia-rails
 breaking-encyclopedia-gleam/breaking_gleam/_gleam_artefacts
 breaking-encyclopedia-gleam/breaking_gleam/build/packages
 breaking-encyclopedia-gleam/breaking_gleam/build/gleam-*.lock
+breaking-encyclopedia-gleam/breaking_gleam/build/dev/javascript/**/_gleam_artefacts/
+breaking-encyclopedia-gleam/breaking_gleam/build/dev/javascript/**/*.erl
