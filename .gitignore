@@ -1,0 +1,13 @@
+.vercel
+node_modules
+dist
+**/node_modules
+*.log
+.DS_Store
+screenshot.png
+screenshot-light.png
+screenshot-fixed.png
+breaking-encyclopedia-rails
+breaking-encyclopedia-gleam/breaking_gleam/_gleam_artefacts
+breaking-encyclopedia-gleam/breaking_gleam/build/packages
+breaking-encyclopedia-gleam/breaking_gleam/build/gleam-*.lock

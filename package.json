@@ -1,0 +1,19 @@
+{
+  "name": "breaking-encyclopedia",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "bun run build:gleam && concurrently --kill-others --names 'RAILS,VITE' --prefix-colors 'cyan,green' \"bun run dev:rails\" \"bun run dev:vite\"",
+    "dev:rails": "cd breaking-encyclopedia-rails && export PATH=\"/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH\" && rails server -p 3001",
+    "dev:vite": "vite --config vite.config.js --port 5173 --open",
+    "build": "bun run build:gleam && vite build",
+    "build:gleam": "cd breaking-encyclopedia-gleam/breaking_gleam && gleam build --target javascript",
+    "db:setup": "cd breaking-encyclopedia-rails && export PATH=\"/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH\" && rails db:create db:migrate db:seed",
+    "spacetime:start": "export PATH=\"$HOME/.local/bin:$PATH\" && spacetime start",
+    "spacetime:publish": "cd breaking-encyclopedia/spacetimedb && npm run build && spacetime publish breaking-encyclopedia-v8toy --server local"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0",
+    "vite": "^6.0.0"
+  }
+}
